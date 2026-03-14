@@ -1,5 +1,17 @@
 import re
 
+def _limpiar_texto_celda(t):
+    """Quita 'CONTENIDO ---', líneas de guiones y marcas ** del texto de celda."""
+    if not t:
+        return t
+    # Limpiar al final
+    t = re.sub(r'\s*CONTENIDO\s*-+\s*$', '', t, flags=re.IGNORECASE).strip()
+    # Limpiar en cualquier parte
+    t = re.sub(r'\s*CONTENIDO\s*-+\s*', ' ', t, flags=re.IGNORECASE).strip()
+    t = re.sub(r'\s*-{5,}\s*', ' ', t)
+    t = t.replace('**', '').replace('  ', ' ').strip()
+    return t
+
 def extraer_secuencia_sesiones(contenido, num_sesiones_esperadas=4):
     """
     Extrae por cada sesión: titulo, criterio de evaluación, principales actividades.
@@ -193,7 +205,10 @@ def extraer_competencias_transversales(contenido):
                     # Ya no estamos en la tabla
                     break
     
-    return competencias_data
+    return {
+        key: {k: _limpiar_texto_celda(v) for k, v in val.items()}
+        for key, val in competencias_data.items()
+    }
 
 def extraer_propositos_aprendizaje(contenido):
     """
@@ -323,6 +338,10 @@ def extraer_propositos_aprendizaje(contenido):
             if len(partes) > 1:
                 propositos_data["instrumentos"] = partes[1].strip()
     
+    # Limpiar todos los campos extraídos
+    for k in propositos_data:
+        propositos_data[k] = _limpiar_texto_celda(propositos_data[k])
+    
     return propositos_data
 
 def extraer_valores_enfoques_transversales(contenido):
@@ -439,11 +458,8 @@ def extraer_valores_enfoques_transversales(contenido):
         data["comportamientos_observables"] = ""
     
     # Limpiar CONTENIDO------------ y guiones de cada campo antes de devolver
-    for k in ("valores", "enfoques_transversales", "comportamientos_observables"):
-        data[k] = _limpiar_contenido_marcas(data.get(k) or "")
-    
-    # Instrumento por defecto si no se indica en el contenido
-    data["instrumento"] = data.get("instrumento") or "Lista de cotejo o rúbrica de actitudes para valores y enfoques transversales"
+    for k in ("valores", "enfoques_transversales", "comportamientos_observables", "instrumento"):
+        data[k] = _limpiar_texto_celda(data.get(k) or "")
     
     return data
 
@@ -492,10 +508,7 @@ def extraer_situacion_significativa_completa(contenido):
                 break
     
     texto_completo = " ".join(contenido_situacion).replace("  ", " ").strip()
-    # Eliminar texto "CONTENIDO ----" o variantes que aparecen al final
-    texto_completo = re.sub(r'\s*CONTENIDO\s*-+\s*$', '', texto_completo, flags=re.IGNORECASE).strip()
-    texto_completo = re.sub(r'\s*CONTENIDO\s*-+\s*', '', texto_completo, flags=re.IGNORECASE).strip()
-    return texto_completo if texto_completo else ""
+    return _limpiar_texto_celda(texto_completo)
 
 def extraer_propositos_completo(contenido):
     """Extrae el texto completo de los propósitos de aprendizaje del contenido generado."""
@@ -542,7 +555,4 @@ def extraer_propositos_completo(contenido):
                 break
     
     texto_completo = " ".join(contenido_propositos).replace("  ", " ").strip()
-    # Eliminar texto "CONTENIDO ----" o variantes que aparecen al final
-    texto_completo = re.sub(r'\s*CONTENIDO\s*-+\s*$', '', texto_completo, flags=re.IGNORECASE).strip()
-    texto_completo = re.sub(r'\s*CONTENIDO\s*-+\s*', '', texto_completo, flags=re.IGNORECASE).strip()
-    return texto_completo if texto_completo else ""
+    return _limpiar_texto_celda(texto_completo)

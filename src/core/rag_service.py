@@ -265,6 +265,7 @@ Estructura tu respuesta de manera profesional y alineada con los documentos ofic
 DOCUMENTO {i} (Relevancia: {score:.2f}):
 Fuente: {fuente}
 Contenido:
+
 {contenido}
 ---""")
         

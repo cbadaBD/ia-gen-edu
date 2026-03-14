@@ -1735,3 +1735,64 @@ Recuerda: TODO debe estar dentro de la estructura de tabla, nada fuera. NO uses 
         import traceback
         print(f"Traceback: {traceback.format_exc()}")
         return f"Error al generar la sesión de aprendizaje: {e}"
+def generar_rubrica(titulo_sesion, producto_unidad, grado, area_curricular):
+    """
+    Genera una rúbrica de evaluación analítica basada en el título de la sesión y el producto de la unidad.
+    """
+    try:
+        bedrock_runtime = crear_cliente_bedrock()
+        
+        # Construir el prompt para la rúbrica
+        prompt = f"""
+Actúa como un experto pedagogo especialista en evaluación por competencias.
+Tu tarea es generar una RÚBRICA DE EVALUACIÓN ANALÍTICA detallada para la siguiente sesión de aprendizaje:
+
+DATOS CONTEXTUALES:
+- ÁREA: {area_curricular}
+- GRADO: {grado}
+- SESIÓN: {titulo_sesion}
+- PRODUCTO A EVALUAR: {producto_unidad}
+
+INSTRUCCIONES DE FORMATO:
+1. La rúbrica debe estar en formato de TABLA MARKDOWN con las siguientes columnas exactas:
+   | CATEGORÍA/CRITERIO | INICIO (C) | PROCESO (B) | LOGRO ESPERADO (A) | LOGRO DESTACADO (AD) |
+
+2. Define al menos 4 criterios de evaluación relevantes para el producto mencionado.
+3. Asegúrate de que los niveles de desempeño sean progresivos y descriptivos.
+
+IMPORTANTE:
+- Responde ÚNICAMENTE con la tabla markdown.
+- No incluyas introducciones ni explicaciones adicionales.
+"""
+
+        # Configuración del modelo
+        model_id = "anthropic.claude-3-haiku-20240307-v1:0"
+        
+        body = json.dumps({
+            "anthropic_version": "bedrock-2023-05-31",
+            "max_tokens": 2000,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            "temperature": 0.5,
+            "top_p": 0.9,
+        })
+
+        response = bedrock_runtime.invoke_model(
+            body=body,
+            modelId=model_id,
+            accept="application/json",
+            contentType="application/json"
+        )
+        
+        response_body = json.loads(response.get('body').read())
+        contenido_generado = response_body.get('content', [{}])[0].get('text', '')
+        
+        return contenido_generado
+        
+    except Exception as e:
+        print(f"Error generando rúbrica: {str(e)}")
+        return f"Error al generar la rúbrica: {str(e)}"

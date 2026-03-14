@@ -43,7 +43,7 @@ with st.spinner("🔄 Verificando dependencias..."):
         st.error(f"❌ Error agregando path: {e}")
         
     from docx_parsers import extraer_secuencia_sesiones, extraer_competencias_transversales, extraer_propositos_aprendizaje, extraer_valores_enfoques_transversales, extraer_situacion_significativa_completa, extraer_propositos_completo
-    from docx_generator import crear_documento_unidad_didactica
+    from docx_generator import crear_documento_unidad_didactica, aplicar_fondo_celda
 
     # Verificar python-docx
     try:
@@ -63,6 +63,7 @@ with st.spinner("🔄 Verificando dependencias..."):
             generar_sesion_aprendizaje,
             extraer_titulo_unidad_didactica,
             extraer_competencias_unidad_didactica,
+            generar_rubrica,
             mejorar_documento_con_instruccion,
         )
         SERVICES_OK = True
@@ -673,13 +674,13 @@ def normalizar_tabla_para_streamlit(contenido):
 
 def convertir_tablas_markdown_a_html(contenido_markdown):
     """
-    Convierte tablas markdown a HTML con los mismos estilos que la tabla de DATOS INFORMATIVOS.
+    Convierte tablas markdown a HTML con soporte para múltiples columnas.
+    Mantiene la lógica especial para tablas curriculares de 2 o 3 columnas.
     """
     lineas = contenido_markdown.split('\n')
     resultado_html = []
     dentro_tabla = False
     filas_tabla = []
-    es_tabla_3_cols = False
     
     i = 0
     while i < len(lineas):
@@ -691,194 +692,96 @@ def convertir_tablas_markdown_a_html(contenido_markdown):
             es_separador = re.match(r'^\s*\|[\s\-\:]+\|\s*$', linea_stripped)
             
             if es_separador:
-                # Línea separadora: continuar procesando la tabla
                 dentro_tabla = True
                 i += 1
                 continue
             
-            # Verificar si es tabla de 3 columnas
-            partes_temp = linea_stripped.split('|')
-            fila_temp = [celda.strip() for celda in partes_temp if celda.strip()]
-            es_tabla_3_cols = (
-                len(fila_temp) == 3 and
-                any(palabra in ' '.join(fila_temp).upper() for palabra in ['COMPETENCIAS TRANSVERSALES', 'ESTÁNDARES', 'INSTRUMENTO'])
-            )
-            
             if not dentro_tabla:
-                # Iniciar nueva tabla
                 dentro_tabla = True
                 filas_tabla = []
             
-            # Procesar fila de tabla
             partes = linea_stripped.split('|')
-            # Preservar todas las celdas, incluyendo las vacías intencionales
-            fila = [celda.strip() for celda in partes]
-            # Solo eliminar celdas vacías al inicio y final si están completamente vacías (sin espacios)
-            # Pero preservar celdas que son intencionalmente vacías entre columnas
-            if len(fila) > 2:
-                # Hay al menos 3 partes (inicio vacío, columnas, final vacío)
-                # Mantener solo las columnas del medio
-                fila = fila[1:-1] if not fila[0] and not fila[-1] else fila
-            elif len(fila) == 2:
-                # Solo 2 partes: podría ser inicio vacío + columna o columna + final vacío
-                if not fila[0] and fila[1]:
-                    fila = ["", fila[1]]
-                elif fila[0] and not fila[1]:
-                    fila = [fila[0], ""]
-                else:
-                    fila = fila
-            
-            # Asegurar que siempre tenga al menos 2 columnas para tablas de 2 columnas
-            if fila:
-                # Si es tabla de 2 columnas y solo tiene 1 columna, agregar columna vacía
-                if not es_tabla_3_cols and len(fila) == 1:
-                    # Determinar si es ITEM o CONTENIDO basándose en el contenido
-                    contenido_unico = fila[0]
-                    # Si la última fila tenía ITEM sin CONTENIDO, este es CONTENIDO
-                    if filas_tabla and len(filas_tabla[-1]) == 1:
-                        # La última fila solo tiene ITEM, agregar este como CONTENIDO
-                        filas_tabla[-1].append(contenido_unico)
-                    else:
-                        # Es un nuevo ITEM o CONTENIDO, agregar como fila con 2 columnas
-                        # Si parece ser un ITEM (corto, en mayúsculas, o con **), poner en primera columna
-                        es_item = (
-                            contenido_unico.startswith('**') or
-                            (len(contenido_unico) < 100 and contenido_unico.isupper()) or
-                            any(palabra in contenido_unico.upper() for palabra in ['COMPETENCIAS:', 'CAPACIDADES:', 'CRITERIOS:', 'CONTENIDOS:', 'EVIDENCIA:', 'INSTRUMENTO:'])
-                        )
-                        if es_item:
-                            filas_tabla.append([contenido_unico, ""])
-                        else:
-                            # Es CONTENIDO, agregar a la última fila si tenía ITEM sin CONTENIDO
-                            if filas_tabla and len(filas_tabla[-1]) >= 1 and not filas_tabla[-1][-1]:
-                                filas_tabla[-1][-1] = contenido_unico
-                            else:
-                                filas_tabla.append(["", contenido_unico])
-                elif len(fila) >= 2:
-                    # Ya tiene 2 o más columnas, agregar tal cual
-                    filas_tabla.append(fila[:2] if not es_tabla_3_cols else fila[:3])
-                else:
-                    filas_tabla.append(fila)
+            # Si empieza y termina con |, eliminar los extremos vacíos
+            if not partes[0].strip() and not partes[-1].strip() and len(partes) > 2:
+                fila = [p.strip() for p in partes[1:-1]]
+            else:
+                fila = [p.strip() for p in partes if p.strip() or '|' in linea_stripped]
+                # Limpiar si el split dejó vacíos por las barras laterales
+                if partes[0] == '': partes.pop(0)
+                if partes and partes[-1] == '': partes.pop()
+                fila = [p.strip() for p in partes]
+
+            filas_tabla.append(fila)
         else:
             # Línea fuera de tabla
             if dentro_tabla and filas_tabla:
-                # Convertir tabla acumulada a HTML
-                # Determinar número de columnas basándose en todas las filas
-                num_cols = 2
-                if filas_tabla:
-                    # Verificar si es tabla de 3 columnas
-                    primera_fila_cols = len(filas_tabla[0])
-                    todas_3_cols = all(len(f) == 3 for f in filas_tabla if f)
-                    es_tabla_3_cols_final = (
-                        todas_3_cols and 
-                        primera_fila_cols == 3 and
-                        any(palabra in ' '.join(filas_tabla[0]).upper() for palabra in ['COMPETENCIAS TRANSVERSALES', 'ESTÁNDARES', 'INSTRUMENTO'])
-                    )
-                    if es_tabla_3_cols_final:
-                        num_cols = 3
-                    else:
-                        # Para tablas de 2 columnas, asegurar que todas tengan 2 columnas
-                        num_cols = 2
-                        # Normalizar todas las filas a 2 columnas
-                        filas_normalizadas = []
-                        for fila in filas_tabla:
-                            if len(fila) == 0:
-                                filas_normalizadas.append(["", ""])
-                            elif len(fila) == 1:
-                                # Si solo tiene 1 columna, determinar si es ITEM o CONTENIDO
-                                contenido_unico = fila[0]
-                                # Si la última fila normalizada tenía ITEM sin CONTENIDO, agregar aquí
-                                if filas_normalizadas and filas_normalizadas[-1][0] and not filas_normalizadas[-1][1]:
-                                    filas_normalizadas[-1][1] = contenido_unico
-                                elif filas_normalizadas and not filas_normalizadas[-1][0] and filas_normalizadas[-1][1]:
-                                    # La última fila tenía CONTENIDO sin ITEM, este es continuación del CONTENIDO
-                                    filas_normalizadas[-1][1] += " " + contenido_unico
-                                else:
-                                    # Es un nuevo ITEM o CONTENIDO
-                                    es_item = (
-                                        contenido_unico.startswith('**') or
-                                        (len(contenido_unico) < 100 and contenido_unico.isupper() and not contenido_unico.startswith('---')) or
-                                        any(palabra in contenido_unico.upper() for palabra in ['COMPETENCIAS:', 'CAPACIDADES:', 'CRITERIOS:', 'CONTENIDOS:', 'EVIDENCIA:', 'INSTRUMENTO:'])
-                                    )
-                                    if es_item:
-                                        filas_normalizadas.append([contenido_unico, ""])
-                                    else:
-                                        filas_normalizadas.append(["", contenido_unico])
-                            else:
-                                # Ya tiene 2 o más columnas, tomar solo las primeras 2
-                                item_val = fila[0] if len(fila) > 0 else ""
-                                contenido_val = fila[1] if len(fila) > 1 else ""
-                                filas_normalizadas.append([item_val, contenido_val])
-                        filas_tabla = filas_normalizadas
+                # Determinar si es una tabla curricular especial (2 o 3 cols con lógica de unión)
+                # o una tabla genérica (como la rúbrica)
+                max_cols_propias = max(len(f) for f in filas_tabla)
                 
-                html_tabla = '<table style="width: 100%; border-collapse: collapse;">\n'
+                # Criterio para tabla curricular: pocas columnas y palabras clave
+                es_tabla_curricular = max_cols_propias <= 3 and any(
+                    any(palabra in c.upper() for palabra in ['COMPETENCIAS', 'ESTÁNDARES', 'INSTRUMENTO', 'CAPACIDADES', 'CRITERIOS'])
+                    for f in filas_tabla for c in f
+                )
                 
-                for idx_fila, fila in enumerate(filas_tabla):
+                if es_tabla_curricular:
+                    # Aplicar lógica de normalización a 2 o 3 columnas
+                    num_cols = 3 if any(len(f) == 3 for f in filas_tabla) else 2
+                    filas_normalizadas = []
+                    for f in filas_tabla:
+                        while len(f) < num_cols: f.append("")
+                        filas_normalizadas.append(f[:num_cols])
+                    filas_finales = filas_normalizadas
+                else:
+                    # Tabla genérica o rúbrica: mantener todas las columnas encontradas
+                    num_cols = max_cols_propias
+                    filas_finales = []
+                    for f in filas_tabla:
+                        while len(f) < num_cols: f.append("")
+                        filas_finales.append(f[:num_cols])
+                
+                html_tabla = '<table style="width: 100%; border-collapse: collapse; margin-bottom: 1rem;">\n'
+                for idx_fila, fila in enumerate(filas_finales):
                     html_tabla += '<tr>\n'
-                    
-                    # Determinar si es encabezado (primera fila con palabras clave)
-                    es_encabezado = (
-                        idx_fila == 0 and 
-                        any(palabra in ' '.join(fila).upper() for palabra in ['ITEM', 'CONTENIDO', 'COMPETENCIAS', 'ESTÁNDARES', 'INSTRUMENTO'])
-                    )
-                    
-                    # Asegurar que la fila tenga exactamente num_cols columnas
-                    while len(fila) < num_cols:
-                        fila.append("")
-                    fila = fila[:num_cols]
-                    
-                    for idx_col, celda in enumerate(fila):
-                        # Estilo para celdas de encabezado (colores para modo oscuro)
+                    es_encabezado = (idx_fila == 0)
+                    for celda in fila:
                         if es_encabezado:
-                            estilo = 'background-color: #2C3E50; color: #FFFFFF; padding: 8px; border: 1px solid #555; font-weight: bold;'
+                            estilo = 'background-color: #2C3E50; color: #FFFFFF; padding: 10px; border: 1px solid #555; font-weight: bold; text-align: center;'
                         else:
-                            # Estilo para celdas de datos (colores para modo oscuro)
-                            estilo = 'background-color: #1E1E1E; color: #E0E0E0; padding: 8px; border: 1px solid #555;'
-                        
+                            estilo = 'background-color: #1E1E1E; color: #E0E0E0; padding: 8px; border: 1px solid #555; font-size: 0.9rem;'
                         html_tabla += f'<td style="{estilo}">{celda}</td>\n'
-                    
                     html_tabla += '</tr>\n'
-                
                 html_tabla += '</table>\n'
                 resultado_html.append(html_tabla)
                 
-                # Resetear estado
                 dentro_tabla = False
                 filas_tabla = []
-                es_tabla_3_cols = False
             
-            # Agregar línea fuera de tabla
             resultado_html.append(linea)
-        
+            
         i += 1
     
-    # Procesar última tabla si termina el contenido
+    # Manejar tabla al final si existe
     if dentro_tabla and filas_tabla:
-        num_cols = len(filas_tabla[0]) if filas_tabla else 2
-        html_tabla = '<table style="width: 100%; border-collapse: collapse;">\n'
-        
+        # Repetir lógica de cierre
+        max_cols = max(len(f) for f in filas_tabla)
+        html_tabla = '<table style="width: 100%; border-collapse: collapse; margin-bottom: 1rem;">\n'
         for idx_fila, fila in enumerate(filas_tabla):
             html_tabla += '<tr>\n'
-            
-            es_encabezado = (
-                idx_fila == 0 and 
-                any(palabra in ' '.join(fila).upper() for palabra in ['ITEM', 'CONTENIDO', 'COMPETENCIAS', 'ESTÁNDARES', 'INSTRUMENTO'])
-            )
-            
+            while len(fila) < max_cols: fila.append("")
             for celda in fila:
-                # Estilo para modo oscuro
-                if es_encabezado:
-                    estilo = 'background-color: #2C3E50; color: #FFFFFF; padding: 8px; border: 1px solid #555; font-weight: bold;'
-                else:
-                    estilo = 'background-color: #1E1E1E; color: #E0E0E0; padding: 8px; border: 1px solid #555;'
+                estilo = 'padding: 8px; border: 1px solid #555;'
+                if idx_fila == 0:
+                    estilo += ' background-color: #2C3E50; color: white; font-weight: bold;'
                 html_tabla += f'<td style="{estilo}">{celda}</td>\n'
-            
             html_tabla += '</tr>\n'
-        
         html_tabla += '</table>\n'
         resultado_html.append(html_tabla)
-    
+
+
     return '\n'.join(resultado_html)
+
 
 def generar_tabla_secuencia_sesiones(num_sesiones, duracion_horas=4, sesiones_data=None):
     """
@@ -961,7 +864,7 @@ def generar_tabla_secuencia_sesiones(num_sesiones, duracion_horas=4, sesiones_da
     return html_tabla
 
 # Función para procesar y formatear el contenido de unidad didáctica
-def formatear_unidad_didactica(contenido_raw, area_curricular, num_sesiones=4):
+def formatear_unidad_didactica(contenido_raw, area_curricular, num_sesiones=4, producto_unidad=""):
     """
     Procesa el contenido generado y lo estructura como una unidad didáctica profesional
     
@@ -994,6 +897,16 @@ def formatear_unidad_didactica(contenido_raw, area_curricular, num_sesiones=4):
     # Si no se encontraron datos, intentar extraer del contenido normalizado también
     if not propositos_data.get("competencias") and not propositos_data.get("capacidades"):
         propositos_data = extraer_propositos_aprendizaje(contenido_normalizado)
+    
+    # Extraer texto completo de Situación Significativa (para sección II)
+    situacion_significativa_texto = extraer_situacion_significativa_completa(contenido_raw)
+    if not situacion_significativa_texto:
+        situacion_significativa_texto = extraer_situacion_significativa_completa(contenido_normalizado)
+    
+    # Extraer texto completo de Propósitos de Aprendizaje (para sección III - texto libre)
+    propositos_texto = extraer_propositos_completo(contenido_raw)
+    if not propositos_texto:
+        propositos_texto = extraer_propositos_completo(contenido_normalizado)
     
     valores_enfoques_data = extraer_valores_enfoques_transversales(contenido_raw)
     if not valores_enfoques_data.get("valores") and not valores_enfoques_data.get("enfoques_transversales") and not valores_enfoques_data.get("comportamientos_observables"):
@@ -1040,6 +953,11 @@ def formatear_unidad_didactica(contenido_raw, area_curricular, num_sesiones=4):
 ---
 """
     
+    # Integrar el producto de la unidad dentro del texto de la situación significativa
+    if producto_unidad:
+        # Añadir al final del texto con un formato continuo
+        situacion_significativa_texto = f"{situacion_significativa_texto}\n\n**Producto de la unidad:** {producto_unidad}" if situacion_significativa_texto else f"**Producto de la unidad:** {producto_unidad}"
+
     contenido_formateado = f"""
 # 📚 UNIDAD DIDÁCTICA
 
@@ -1051,17 +969,27 @@ def formatear_unidad_didactica(contenido_raw, area_curricular, num_sesiones=4):
 
 ### II. SITUACIÓN SIGNIFICATIVA
 
-<div style="color: #E0E0E0; padding: 10px 0;">
-[El contenido de la situación significativa se generará aquí]
-</div>
+<table style="width: 100%; border-collapse: collapse;">
+<tr>
+<td style="background-color: #2C3E50; color: #FFFFFF; padding: 8px; border: 1px solid #555; font-weight: bold; text-align: center;">Situación significativa</td>
+</tr>
+<tr>
+<td style="background-color: #1E1E1E; color: #E0E0E0; padding: 10px; border: 1px solid #555; white-space: pre-wrap;">{situacion_significativa_texto or 'Por completar.'}</td>
+</tr>
+</table>
 
 ---
 
 ### III. PROPÓSITOS DE APRENDIZAJE
 
-<div style="color: #E0E0E0; padding: 10px 0;">
-[El contenido de los propósitos de aprendizaje se generará aquí]
-</div>
+<table style="width: 100%; border-collapse: collapse;">
+<tr>
+<td style="background-color: #2C3E50; color: #FFFFFF; padding: 8px; border: 1px solid #555; font-weight: bold; text-align: center;">Propósitos de aprendizaje</td>
+</tr>
+<tr>
+<td style="background-color: #1E1E1E; color: #E0E0E0; padding: 10px; border: 1px solid #555; white-space: pre-wrap;">{propositos_texto or 'Por completar.'}</td>
+</tr>
+</table>
 
 ---
 
@@ -1100,7 +1028,7 @@ def formatear_unidad_didactica(contenido_raw, area_curricular, num_sesiones=4):
 <td style="background-color: #1E1E1E; color: #E0E0E0; padding: 8px; border: 1px solid #555;">{propositos_data.get("competencias", "")}</td>
 <td style="background-color: #1E1E1E; color: #E0E0E0; padding: 8px; border: 1px solid #555;">{propositos_data.get("capacidades", "")}</td>
 <td style="background-color: #1E1E1E; color: #E0E0E0; padding: 8px; border: 1px solid #555;">{propositos_data.get("contenidos", "")}</td>
-<td style="background-color: #1E1E1E; color: #FF6B6B; padding: 8px; border: 1px solid #555;">{propositos_data.get("criterios", "Hay que recordar que los criterios se desprenden de los estándares de aprendizaje.")}</td>
+<td style="background-color: #1E1E1E; color: #E0E0E0; padding: 8px; border: 1px solid #555;">{propositos_data.get("criterios", "")}</td>
 <td style="background-color: #1E1E1E; color: #E0E0E0; padding: 8px; border: 1px solid #555;">{propositos_data.get("evidencias", "")}</td>
 <td style="background-color: #1E1E1E; color: #E0E0E0; padding: 8px; border: 1px solid #555;">{propositos_data.get("instrumentos", "")}</td>
 </tr>
@@ -2151,7 +2079,7 @@ def crear_documento_profesional(contenido, titulo, subtitulo_extra=""):
     return buffer.getvalue()
 
 # Función específica para crear documento de sesión de aprendizaje
-def crear_documento_sesion_aprendizaje(contenido, titulo_unidad, titulo_sesion, nivel, grado, seccion, duracion="", area_curricular=""):
+def crear_documento_sesion_aprendizaje(contenido, titulo_unidad, titulo_sesion, nivel, grado, seccion, duracion="", area_curricular="", rubrica_raw=None):
     """
     Crea un documento Word para sesión de aprendizaje con título de unidad y título de sesión.
     Incluye la tabla I. DATOS INFORMATIVOS al inicio.
@@ -2457,6 +2385,39 @@ def crear_documento_sesion_aprendizaje(contenido, titulo_unidad, titulo_sesion, 
     # Línea separadora
     doc.add_paragraph("=" * 80)
     
+    # V. INSTRUMENTO DE EVALUACIÓN (RÚBRICA)
+    if rubrica_raw:
+        doc.add_page_break()
+        doc.add_heading("V. INSTRUMENTO DE EVALUACIÓN (RÚBRICA)", level=2)
+        
+        # Parsear tabla markdown de la rúbrica
+        lineas_rubrica = rubrica_raw.strip().split('\n')
+        tabla_data = []
+        for line in lineas_rubrica:
+            if '|' in line and not all(c in '|-: ' for c in line.strip()):
+                partes = [p.strip().replace('**', '') for p in line.split('|')]
+                # Limpiar partes vacías al inicio/final por las barras laterales
+                if partes and not partes[0]: partes.pop(0)
+                if partes and not partes[-1]: partes.pop()
+                if partes:
+                    tabla_data.append(partes)
+        
+        if tabla_data:
+            rows = len(tabla_data)
+            cols = len(tabla_data[0])
+            tab_rub = doc.add_table(rows=rows, cols=cols)
+            tab_rub.style = "Table Grid"
+            
+            for r_idx, row_data in enumerate(tabla_data):
+                for c_idx, cell_text in enumerate(row_data):
+                    if c_idx < cols:
+                        celda = tab_rub.cell(r_idx, c_idx)
+                        celda.text = cell_text
+                        if r_idx == 0: # Encabezado
+                            celda.paragraphs[0].runs[0].bold = True
+                            # Aplicar fondo si es posible (color_fondo_hex no está definido aquí pero 'D9E1F2' es el usado en unidad)
+                            aplicar_fondo_celda(celda, "D9E1F2")
+    
     # No mostrar "CONTENIDO DE LA SESIÓN DE APRENDIZAJE" en Word (oculto por decisión de producto)
     # El documento termina aquí: I. DATOS, Situación, II. PROPÓSITOS, III. SECUENCIA DIDÁCTICA, IV. REFLEXIONAMOS
     
@@ -2512,6 +2473,18 @@ if SERVICES_OK:
             lista_grados = obtener_grados_secundaria() if COMPETENCIAS_DISPONIBLES else GRADOS_MALLA_FALLBACK
             opciones_areas = ["— Seleccione un área curricular —"] + list(lista_areas)
             opciones_grados = ["— Seleccione un grado —"] + list(lista_grados)
+
+            titulo_unidad_entrada = st.text_input(
+                "📚 Título de la Unidad",
+                placeholder="Ej: La Materia y sus Propiedades",
+                help="Ingresa el título para la unidad didáctica"
+            )
+
+            producto_unidad_entrada = st.text_input(
+                "📦 Producto de la Unidad",
+                placeholder="Ej: Video, Ensayo, Pódcast...",
+                help="Especifica el producto final que desarrollarán los estudiantes"
+            )
 
             area_curricular = st.selectbox(
                 "📚 Área Curricular",
@@ -2669,7 +2642,12 @@ if SERVICES_OK:
                         )
                         
                         # Formatear el contenido con encabezados y estructura completa (retorna también títulos de sesiones de la tabla IV)
-                        contenido_formateado, titulos_sesiones = formatear_unidad_didactica(resultado_raw, area_curricular, num_sesiones_para_generar)
+                        contenido_formateado, titulos_sesiones = formatear_unidad_didactica(
+                            resultado_raw, 
+                            area_curricular, 
+                            num_sesiones_para_generar,
+                            producto_unidad=producto_unidad_entrada.strip() if producto_unidad_entrada else ""
+                        )
                         
                         # Guardar archivos automáticamente en Desktop
                         fecha_str = datetime.now().strftime('%Y%m%d_%H%M%S')
@@ -2685,8 +2663,8 @@ if SERVICES_OK:
                             doc_bytes = None
                             ruta_docx = None
                         
-                        # Título de la unidad didáctica (títulos de sesiones ya vienen de formatear_unidad_didactica)
-                        titulo_unidad = extraer_titulo_unidad_didactica(resultado_raw)
+                        # Título de la unidad didáctica: Priorizar entrada manual, luego extraer de IA
+                        titulo_unidad = titulo_unidad_entrada.strip() if titulo_unidad_entrada and titulo_unidad_entrada.strip() else extraer_titulo_unidad_didactica(resultado_raw)
                         if not titulo_unidad:
                             titulo_unidad = f"Unidad Didáctica - {area_curricular}"
                         
@@ -2695,6 +2673,7 @@ if SERVICES_OK:
                             'titulo': titulo_unidad,
                             'area_curricular': area_curricular,
                             'grado': grado,
+                            'producto': producto_unidad_entrada.strip() if producto_unidad_entrada else "",
                             'contenido': resultado_raw,
                             'titulos_sesiones': titulos_sesiones
                         }
@@ -2904,13 +2883,8 @@ if SERVICES_OK:
             col1, col2 = st.columns(2)
             
             with col1:
-                # Título de la unidad (viene de lo que se generó antes)
-                titulo_unidad = st.text_input(
-                    "📚 Título de la Unidad",
-                    value=st.session_state.get('unidad_generada', {}).get('titulo', ''),
-                    placeholder="Ej: La Materia y sus Propiedades",
-                    help="Título de la unidad didáctica generada anteriormente (o ingresar manualmente)"
-                )
+                # El título de la unidad ya no es editable aquí, se toma de lo generado en tab1
+                titulo_unidad = st.session_state.get('unidad_generada', {}).get('titulo', '')
                 
                 # Título de la sesión - mostrar selector si hay sesiones disponibles
                 titulos_sesiones_disponibles = st.session_state.get('unidad_generada', {}).get('titulos_sesiones', [])
@@ -2957,28 +2931,10 @@ if SERVICES_OK:
                 )
             
             with col2:
-                # Nivel fijo: Solo Secundaria
+                # Nivel y grado se obtienen internamente pero no se muestran en el formulario
                 nivel = "Secundaria"
-                st.text_input(
-                    "📊 Nivel",
-                    value=nivel,
-                    disabled=True,
-                    help="Nivel educativo (limitado a Secundaria)"
-                )
-                
-                # Mostrar grado de la unidad generada (si existe)
-                grado_unidad = st.session_state.get('unidad_generada', {}).get('grado', '')
-                if grado_unidad:
-                    st.text_input(
-                        "🎓 Grado",
-                        value=grado_unidad,
-                        disabled=True,
-                        help="Grado obtenido de la unidad didáctica generada"
-                    )
-                    grado = grado_unidad
-                else:
-                    st.info("ℹ️ Genera primero una unidad didáctica para obtener el grado")
-                    grado = ""
+                grado = st.session_state.get('unidad_generada', {}).get('grado', '')
+
                 
                 seccion = st.text_input(
                     "👥 Sección",
@@ -3003,12 +2959,20 @@ if SERVICES_OK:
                     "Enfoque de Indagación Científica",
                     "Método de Casos",
                     "Design Thinking",
+                    "DUA (Diseño Universal para el Aprendizaje)",
                     "Otro (describir en tema)"
                 ]
                 metodologia = st.multiselect(
                     "📐 Metodología",
                     options=METODOLOGIAS[1:],  # Skip the placeholder
                     help="Selecciona una o más metodologías o enfoques pedagógicos"
+                )
+
+                # Opción de rúbrica
+                generar_rubrica_opt = st.checkbox(
+                    "📝 Generar Rúbrica de Evaluación",
+                    value=True,
+                    help="Si se marca, se generará automáticamente una rúbrica basada en el producto de la unidad"
                 )
             
             generar = st.form_submit_button("🎯 Generar Sesión de Aprendizaje", use_container_width=True)
@@ -3044,10 +3008,9 @@ if SERVICES_OK:
                 st.warning("⚠️ Por favor ingresa el título de la unidad")
             elif not titulo_sesion.strip():
                 st.warning("⚠️ Por favor ingresa el título de la sesión")
-            elif not nivel:
-                st.warning("⚠️ Por favor selecciona el nivel")
             elif not grado_actual.strip():
-                st.warning("⚠️ Por favor genera primero una unidad didáctica para obtener el grado")
+                st.warning("⚠️ No se encontró el grado. Por favor, genera primero una unidad didáctica.")
+
             elif not seccion.strip():
                 st.warning("⚠️ Por favor ingresa la sección")
             elif not duracion.strip():
@@ -3079,11 +3042,31 @@ if SERVICES_OK:
                             duracion,
                             area_curricular=area_sesion
                         )
+
+                        # Generar rúbrica si se solicitó
+                        rubrica_html = ""
+                        rubrica_raw = None
+                        if generar_rubrica_opt:
+                            producto_unidad = st.session_state.get('unidad_generada', {}).get('producto', '')
+                            with st.spinner('📝 Generando rúbrica de evaluación...'):
+                                rubrica_raw = generar_rubrica(
+                                    titulo_sesion,
+                                    producto_unidad,
+                                    grado_actual,
+                                    area_sesion
+                                )
+                                # Convertir markdown de rúbrica a HTML básico para visualización
+                                rubrica_html = convertir_tablas_markdown_a_html(rubrica_raw)
                         
                         # Guardar archivos automáticamente en Desktop
                         fecha_str = datetime.now().strftime('%Y%m%d_%H%M%S')
                         nombre_txt = f"sesion_aprendizaje_{fecha_str}.txt"
                         ruta_txt = guardar_archivo_desktop(contenido_formateado, nombre_txt, es_bytes=False)
+
+                        if rubrica_raw:
+                            # Guardar rúbrica en TXT automáticamente
+                            nombre_rubrica = f"rubrica_{fecha_str}.txt"
+                            guardar_archivo_desktop(rubrica_raw, nombre_rubrica, es_bytes=False)
                         
                         if DOCX_OK:
                             # Crear documento con título de unidad y título de sesión
@@ -3095,7 +3078,8 @@ if SERVICES_OK:
                                 grado_actual,
                                 seccion,
                                 duracion=duracion,
-                                area_curricular=area_sesion
+                                area_curricular=area_sesion,
+                                rubrica_raw=rubrica_raw
                             )
                             if doc_bytes:
                                 nombre_docx = f"sesion_aprendizaje_{fecha_str}.docx"
@@ -3115,7 +3099,8 @@ if SERVICES_OK:
                             'grado': grado_actual,
                             'seccion': seccion,
                             'duracion': duracion,
-                            'area_curricular': area_sesion
+                            'area_curricular': area_sesion,
+                            'rubrica_raw': rubrica_raw
                         }
                         
                         st.success("✅ ¡Sesión de aprendizaje generada exitosamente!")
@@ -3134,6 +3119,15 @@ if SERVICES_OK:
             with st.expander("📄 Ver documento actual", expanded=True):
                 doc_actual_sesion = st.session_state['documento_editable_sesion']
                 st.markdown(doc_actual_sesion, unsafe_allow_html=True)
+            
+            # Mostrar rúbrica persistente si existe
+            meta = st.session_state.get('sesion_meta', {})
+            rubrica_raw_p = meta.get('rubrica_raw')
+            if rubrica_raw_p:
+                with st.expander("📝 Ver Rúbrica de Evaluación", expanded=True):
+                    # Convertir markdown a HTML para visualización
+                    rub_html = convertir_tablas_markdown_a_html(rubrica_raw_p)
+                    st.markdown(rub_html, unsafe_allow_html=True)
             
             # Botones de acción en una fila organizada
             st.markdown("### 📥 Descargar documento")
@@ -3158,7 +3152,8 @@ if SERVICES_OK:
                         meta.get('grado', ''),
                         meta.get('seccion', ''),
                         duracion=meta.get('duracion', ''),
-                        area_curricular=meta.get('area_curricular', '')
+                        area_curricular=meta.get('area_curricular', ''),
+                        rubrica_raw=meta.get('rubrica_raw')
                     )
                     if doc_bytes_sesion:
                         st.download_button(
