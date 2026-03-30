@@ -1,12 +1,27 @@
 
 mark_venv/
+venv/
+node_modules/
+.vscode/
+
+# Build and dist files
+dist/
+build/
+backend.tar
 
 # Variables de entorno
 .env
 
+# Bases de datos y logs
+*.db
+*.log
+*.sqlite3
+
 # Archivos de caché de Python
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 
 # Caché de Streamlit
 .streamlit/

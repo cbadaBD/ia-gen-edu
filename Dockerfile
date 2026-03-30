@@ -20,7 +20,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copiar código fuente
 COPY src/ ./src/
 COPY run.py .
-COPY env.example .
 
 # Crear directorio para outputs
 RUN mkdir -p /app/outputs && chmod 777 /app/outputs
@@ -29,12 +28,12 @@ RUN mkdir -p /app/outputs && chmod 777 /app/outputs
 ENV PYTHONPATH=/app/src
 ENV PYTHONUNBUFFERED=1
 
-# Exponer puerto de Streamlit
-EXPOSE 8501
+# Exponer puerto de FastAPI
+EXPOSE 8000
 
-# Healthcheck
+# Healthcheck a la ruta de inicio o /docs
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-  CMD curl -f http://localhost:8501/_stcore/health || exit 1
+  CMD curl -f http://localhost:8000/ || exit 1
 
-# Comando por defecto
-CMD ["python", "-m", "streamlit", "run", "src/app/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+# Comando por defecto para arrancar la API
+CMD ["python", "run.py"]

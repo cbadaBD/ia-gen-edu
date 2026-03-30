@@ -135,3 +135,16 @@ def mejorar_documento_con_instruccion(
     )
     nuevo_texto = client.invocar(prompt, max_tokens=8000, temperature=0.4).strip()
     return nuevo_texto if nuevo_texto else texto_documento
+def extraer_titulo_unidad_didactica(contenido: str) -> str:
+    """Extrae el título de la unidad de las tablas Markdown."""
+    from ..utils.table_utils import extraer_valor_celda
+    titulo = extraer_valor_celda(contenido, "TÍTULO DE LA UNIDAD") or extraer_valor_celda(contenido, "UNIDAD")
+    return titulo.strip() if titulo else ""
+
+
+def extraer_competencias_unidad_didactica(contenido: str) -> str:
+    """Extrae las competencias de la unidad de las tablas Markdown."""
+    from ..utils.table_utils import extraer_valor_celda
+    # Busca en la tabla de propósitos o directamente por nombre
+    comp = extraer_valor_celda(contenido, "PROPÓSITOS DE APRENDIZAJE") or extraer_valor_celda(contenido, "COMPETENCIAS")
+    return comp.strip() if comp else ""

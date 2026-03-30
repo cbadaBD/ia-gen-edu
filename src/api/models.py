@@ -52,9 +52,11 @@ class Document(Base):
     title = Column(String)
     content = Column(JSON) # The structured object (Situacion, Propositos, etc.)
     current_version = Column(Integer, default=1)
+    parent_id = Column(String, ForeignKey("documents.id"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     owner = relationship("User")
+    parent = relationship("Document", remote_side=[id], backref="children")
     versions = relationship("DocumentVersion", back_populates="document", order_by="DocumentVersion.version_num")
     pipeline_run = relationship("PipelineRun", back_populates="document", uselist=False)
 

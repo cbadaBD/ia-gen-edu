@@ -23,7 +23,7 @@ router = APIRouter(prefix="/generate", tags=["generation"])
 # ---------------------------------------------------------------------------
 
 def _extraer_rubrica(contenido: str) -> str:
-    """Extrae la tabla de rúbrica del contenido generado."""
+    """Extrae la tabla de rúbrica del contenido generado de forma más robusta."""
     if not contenido:
         return ""
     lineas = contenido.split("\n")
@@ -31,17 +31,24 @@ def _extraer_rubrica(contenido: str) -> str:
     en_rubrica = False
     for linea in lineas:
         l_upper = linea.upper()
-        if (("| CRITERIO" in l_upper or "CRITERIO DE EVALUACI" in l_upper)
-                and ("INICIO" in l_upper or " AD " in l_upper or "DESTACADO" in l_upper
-                     or "LOGRADO" in l_upper or "PROCESO" in l_upper)):
+        # Detectar el encabezado de la rúbrica (Criterio + Niveles)
+        if (("|" in linea) and 
+            ("CRITERIO" in l_upper or "DESEMPEÑO" in l_upper) and 
+            any(k in l_upper for k in ["INICIO", "LOGRADO", "PROCESO", "DESTACADO", " AD ", " A ", " B ", " C "])):
             en_rubrica = True
+        
         if en_rubrica:
-            if linea.strip().startswith("|"):
+            # Una línea es parte de la rúbrica si tiene | o si es una línea separadora |---|---|
+            if "|" in linea:
                 rubrica_lineas.append(linea)
             elif rubrica_lineas and not linea.strip():
-                rubrica_lineas.append(linea)
-            elif rubrica_lineas and not linea.strip().startswith("|"):
-                break
+                # Permitir líneas en blanco internas pero limitarlas
+                if len(rubrica_lineas) > 0 and rubrica_lineas[-1].strip():
+                     rubrica_lineas.append(linea)
+            elif rubrica_lineas and not "|" in linea:
+                # Si llegamos a algo que no es tabla y ya tenemos contenido, paramos
+                if len(rubrica_lineas) > 5: # Mínimo unas cuantas líneas para ser una rúbrica
+                    break
     return "\n".join(rubrica_lineas).strip()
 
 
@@ -126,30 +133,31 @@ async def create_unidad(
         sesiones_list = extraer_secuencia_sesiones(contenido)
         rubrica_unidad = _extraer_rubrica(contenido)
 
-        secuencia_sesiones_str = ""
+        # Formatear secuencia de sesiones como tabla markdown
+        secuencia_tabla = "| Sesión | Título | Criterios de Evaluación | Principales Actividades |\n"
+        secuencia_tabla += "| :--- | :--- | :--- | :--- |\n"
         for i, ses in enumerate(sesiones_list):
-            if ses.get("titulo"):
-                secuencia_sesiones_str += (
-                    f"Sesión {i+1}: {ses.get('titulo')}\n"
-                    f"Criterio: {ses.get('criterio')}\n"
-                    f"Actividades: {ses.get('actividades')}\n\n"
-                )
+            titulo = ses.get("titulo", "").replace("|", " ").replace("\n", " ").strip()
+            criterio = ses.get("criterio", "").replace("|", " ").replace("\n", " ").strip()
+            actividades = ses.get("actividades", "").replace("|", " ").replace("\n", " ").strip()
+            if titulo:
+                secuencia_tabla += f"| {i+1} | {titulo} | {criterio} | {actividades} |\n"
 
         doc_content = {
-            "titulo": f"Unidad Didáctica - {area}",
+            "titulo": params.get("titulo_unidad") or f"Unidad Didáctica - {area}",
             "situacion_significativa": situacion_extr,
             "propositos_de_aprendizaje": propositos_extr,
             "valores_y_enfoques_transversales": (
                 f"Valores: {valores_dict.get('valores')}\n\nEnfoques: {valores_dict.get('enfoques_transversales')}"
             ),
-            "secuencia_de_sesiones": secuencia_sesiones_str,
+            "secuencia_de_sesiones": secuencia_tabla,
             "rubrica_unidad": rubrica_unidad,
         }
 
         doc_id = str(uuid.uuid4())
         new_doc = models.Document(
             id=doc_id, user_id=current_user.id, type="unidad",
-            title=f"Unidad Didáctica - {area}", content=doc_content, current_version=1,
+            title=doc_content["titulo"], content=doc_content, current_version=1,
         )
         db.add(new_doc)
 
@@ -234,23 +242,66 @@ async def create_unidad_stream(
     bedrock = get_bedrock_client()
 
     def event_generator():
+        from ...app.docx_parsers import (
+            extraer_situacion_significativa_completa,
+            extraer_propositos_completo,
+            extraer_valores_enfoques_transversales,
+            extraer_secuencia_sesiones,
+        )
         full_text = ""
         try:
             for chunk in bedrock.invocar_stream(prompt):
                 full_text += chunk
                 yield f"data: {json.dumps({'chunk': chunk, 'done': False})}\n\n"
 
-            # Guardar en BD tras completar el stream
-            doc_content = {"titulo": f"Unidad Didáctica - {area}", "contenido_crudo": full_text}
+            # Parsear secciones del texto completo una vez terminado el stream
+            situacion_extr = extraer_situacion_significativa_completa(full_text)
+            propositos_extr = extraer_propositos_completo(full_text)
+            valores_dict = extraer_valores_enfoques_transversales(full_text)
+            sesiones_list = extraer_secuencia_sesiones(full_text)
+            rubrica_unidad = _extraer_rubrica(full_text)
+
+            # Formatear secuencia de sesiones como tabla markdown
+            secuencia_tabla = "| Sesión | Título | Criterios de Evaluación | Principales Actividades |\n"
+            secuencia_tabla += "| :--- | :--- | :--- | :--- |\n"
+            for i, ses in enumerate(sesiones_list):
+                titulo = ses.get("titulo", "").replace("|", " ").replace("\n", " ").strip()
+                criterio = ses.get("criterio", "").replace("|", " ").replace("\n", " ").strip()
+                actividades = ses.get("actividades", "").replace("|", " ").replace("\n", " ").strip()
+                if titulo:
+                    secuencia_tabla += f"| {i+1} | {titulo} | {criterio} | {actividades} |\n"
+
+            doc_content = {
+                "titulo": params.get("titulo_unidad") or f"Unidad Didáctica - {area}",
+                "contenido_crudo": full_text,
+                "situacion_significativa": situacion_extr,
+                "propositos_de_aprendizaje": propositos_extr,
+                "valores_y_enfoques_transversales": (
+                    f"Valores: {valores_dict.get('valores')}\n\nEnfoques: {valores_dict.get('enfoques_transversales')}"
+                ),
+                "secuencia_de_sesiones": secuencia_tabla,
+                "rubrica_unidad": rubrica_unidad,
+            }
+
+            # Guardar en BD tras completar y parsear
             new_doc = models.Document(
                 id=doc_id, user_id=current_user.id, type="unidad",
-                title=f"Unidad Didáctica - {area}", content=doc_content, current_version=1,
+                title=doc_content["titulo"], content=doc_content, current_version=1,
             )
             db.add(new_doc)
+            
+            if current_user.stats:
+                current_user.stats.docs_generados = (current_user.stats.docs_generados or 0) + 1
+                current_user.stats.unidades_generadas = (current_user.stats.unidades_generadas or 0) + 1
+            
             db.commit()
 
-            yield f"data: {json.dumps({'done': True, 'id': doc_id})}\n\n"
+            # Guardar versión inicial
+            _save_version(db, doc_id, doc_content, "Generación inicial (streaming)", 1)
+
+            yield f"data: {json.dumps({'done': True, 'id': doc_id, 'content': doc_content})}\n\n"
         except Exception as e:
+            db.rollback()
             yield f"data: {json.dumps({'done': True, 'error': str(e)})}\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
@@ -271,14 +322,38 @@ async def create_sesion(
         area = params.get("area", "")
         grado = params.get("grado", "")
         tema_sesion = params.get("tema", "")
+        titulo_sesion = params.get("titulo_sesion", tema_sesion)
         metodologia = params.get("metodologia", "")
         nivel_educativo = params.get("nivel", "Secundaria")
+        seccion = params.get("seccion", "A")
+        duracion = params.get("duracion", "90 min")
+        
+        parent_id = params.get("unidad_id")
+        
+        # Si hay unidad_id, intentar jalar el contexto de la unidad
+        contexto_unidad = ""
+        if parent_id:
+            parent_doc = db.query(models.Document).filter(
+                models.Document.id == parent_id,
+                models.Document.user_id == current_user.id
+            ).first()
+            if parent_doc and parent_doc.content:
+                # Enriquecer el prompt con el propósito y situación de la unidad
+                u_cont = parent_doc.content
+                contexto_unidad = (
+                    f"CONTEXTO DE LA UNIDAD DIDÁCTICA:\n"
+                    f"Situación Significativa: {u_cont.get('situacion_significativa', '')}\n"
+                    f"Propósitos de Aprendizaje de la Unidad: {u_cont.get('propositos_de_aprendizaje', '')}\n"
+                )
+
+        # Usar el contexto de la unidad si existe
+        propositos_final = contexto_unidad + (params.get("propositos", "") or "")
 
         contenido, metricas = await asyncio.to_thread(
             _run_sesion,
-            params.get("titulo_unidad", ""), tema_sesion, nivel_educativo,
-            grado, params.get("seccion", "A"), params.get("duracion", "90 min"),
-            params.get("propositos", ""), tema_sesion, metodologia,
+            params.get("titulo_unidad", ""), titulo_sesion, nivel_educativo,
+            grado, seccion, duracion,
+            propositos_final, tema_sesion, metodologia,
         )
 
         # Parsear secciones
@@ -307,7 +382,7 @@ async def create_sesion(
         rubrica_sesion = _extraer_rubrica(contenido)
 
         doc_content = {
-            "titulo": f"Sesión - {tema_sesion}",
+            "titulo": params.get("titulo_sesion") or f"Sesión - {tema_sesion}",
             "datos_informativos": datos_informativos.strip(),
             "propositos_de_aprendizaje": propositos_ap.strip(),
             "secuencia_didactica": secuencia_didactica.strip(),
@@ -319,7 +394,8 @@ async def create_sesion(
         doc_id = str(uuid.uuid4())
         new_doc = models.Document(
             id=doc_id, user_id=current_user.id, type="sesion",
-            title=f"Sesión - {tema_sesion}", content=doc_content, current_version=1,
+            title=doc_content["titulo"], content=doc_content, current_version=1,
+            parent_id=parent_id
         )
         db.add(new_doc)
 

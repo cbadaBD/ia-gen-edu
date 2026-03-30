@@ -39,7 +39,7 @@ PRIMERA TABLA — Título:
 SEGUNDA TABLA — Situación significativa:
 | ITEM | CONTENIDO |
 |------|-----------|
-| **II. SITUACIÓN SIGNIFICATIVA** | [Narrativa de 3–4 oraciones que: (1) plantea un reto real de la vida del estudiante de {grado}° grado, (2) conecta con los temas de {area_curricular}, (3) menciona el producto final que deberán crear, (4) genera curiosidad. Todo dentro de esta celda.] |
+| **II. SITUACIÓN SIGNIFICATIVA** | [Redacta un texto continuo integrando las siguientes partes: 1. CONTEXTO: descripción del escenario real o ficticio asociado a intereses de estudiantes de {grado}° grado de {area_curricular}, estrictamente ambientado en la realidad peruana y alineado al Currículo Nacional (CNEB/MINEDU). 2. PROBLEMA: oportunidad de aprendizaje que moviliza actividades. 3. RETO o DESAFÍO: preguntas retadoras para resolver la situación problemática. 4. PROPÓSITO DE APRENDIZAJE: indica qué competencias y capacidades se buscan desarrollar. 5. EVIDENCIA: qué demostrará el logro previsto al finalizar (menciona el producto final si lo hay). NOTA: Escríbelo como un solo texto fluido e integrado, sin usar viñetas ni títulos para cada parte, pero asegurándote de cubrir estos 5 aspectos en ese orden. Todo dentro de esta celda.] |
 
 TERCERA TABLA — Propósitos de aprendizaje:
 | ITEM | CONTENIDO |

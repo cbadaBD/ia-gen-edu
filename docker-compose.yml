@@ -1,18 +1,15 @@
 version: '3.8'
 
 services:
-  streamlit-app:
+  backend:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: content_edu_app
+    container_name: edugen_backend
     ports:
-      - "8501:8501"
+      - "8000:8000"
     volumes:
-      # Montar carpeta de outputs para persistencia
       - ./outputs:/app/outputs
-      # Montar carpeta Desktop del host (opcional)
-      - ${HOME}/Desktop/content_edu_outputs:/app/desktop_outputs
     env_file:
       - .env
     environment:
@@ -20,12 +17,21 @@ services:
       - AWS_REGION=${AWS_REGION:-us-east-1}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-      - AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN:-}
-      - AWS_PROFILE=${AWS_PROFILE:-}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: edugen_frontend
+    ports:
+      - "8501:80"
+    restart: unless-stopped
+    depends_on:
+      - backend

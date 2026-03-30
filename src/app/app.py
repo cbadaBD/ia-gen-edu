@@ -54,7 +54,11 @@ with st.spinner("🔄 Verificando dependencias..."):
     except Exception as e:
         st.error(f"❌ Error agregando path: {e}")
         
-    from docx_parsers import extraer_secuencia_sesiones, extraer_competencias_transversales, extraer_propositos_aprendizaje, extraer_valores_enfoques_transversales, extraer_situacion_significativa_completa, extraer_propositos_completo
+    try:
+        from .docx_parsers import extraer_secuencia_sesiones, extraer_competencias_transversales, extraer_propositos_aprendizaje, extraer_valores_enfoques_transversales, extraer_situacion_significativa_completa, extraer_propositos_completo
+    except (ImportError, ValueError):
+        from docx_parsers import extraer_secuencia_sesiones, extraer_competencias_transversales, extraer_propositos_aprendizaje, extraer_valores_enfoques_transversales, extraer_situacion_significativa_completa, extraer_propositos_completo
+    
     from docx_generator import crear_documento_unidad_didactica
 
     # Verificar python-docx

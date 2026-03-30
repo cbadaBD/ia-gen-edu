@@ -2,6 +2,10 @@ import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Save, FileText, Download, Sparkles, Wand2, ArrowLeft, Loader2 } from 'lucide-react'
 import Sidebar from '../components/Sidebar'
+import GenerationWizard from '../components/GenerationWizard'
+import EditableMarkdownTable from '../components/EditableMarkdownTable'
+import EditableSesionesGrid from '../components/EditableSesionesGrid'
+import { isMarkdownTable } from '../utils/markdownUtils'
 import axios from 'axios'
 
 export default function Editor({ user }) {
@@ -11,6 +15,13 @@ export default function Editor({ user }) {
   const [editingField, setEditingField] = useState(null)
   const [refining, setRefining] = useState(false)
   const [approved, setApproved] = useState(false)
+  const [wizard, setWizard] = useState({ open: false, type: 'unidad' })
+
+  const handleComplete = (data) => {
+    setDocument(data)
+    setApproved(false)
+    navigate('/editor', { state: { content: data } })
+  }
 
   useEffect(() => {
     if (location.state?.content) {
@@ -64,7 +75,14 @@ export default function Editor({ user }) {
 
   return (
     <div className="flex h-screen bg-dark">
-      <Sidebar user={user} />
+      <Sidebar 
+        setUser={() => {}}
+        onAction={(action) => {
+          if (action === 'nueva_unidad') setWizard({ open: true, type: 'unidad' })
+          if (action === 'nueva_sesion') setWizard({ open: true, type: 'sesion' })
+          if (action === 'dashboard') navigate('/')
+        }}
+      />
       
       <main className="flex-1 overflow-y-auto p-10 bg-slate-900/20">
         <div className="max-w-4xl mx-auto">
@@ -108,11 +126,19 @@ export default function Editor({ user }) {
             </div>
 
             <div className="p-8 space-y-12">
-              {Object.entries(document).map(([key, value]) => {
-                if (key === 'id' || key === 'contenido_crudo' || key === 'titulo') return null
-                
-                const labels = {
-                    situacion_significativa: "I. SITUACIÓN SIGNIFICATIVA",
+              {(() => {
+                const entries = Object.entries(document);
+                const hasSections = entries.some(([k]) => !['id', 'contenido_crudo', 'titulo', 'type', 'created_at'].includes(k));
+
+                return entries.map(([key, value]) => {
+                  if (key === 'id' || key === 'titulo' || key === 'type' || key === 'created_at' || key === 'current_version') return null;
+                  
+                  // Solo ocultamos contenido_crudo si ya hay otras secciones parseadas
+                  if (key === 'contenido_crudo' && hasSections) return null;
+                  
+                  const labels = {
+                      contenido_crudo: "CONTENIDO GENERADO",
+                      situacion_significativa: "I. SITUACIÓN SIGNIFICATIVA",
                     propositos_de_aprendizaje: "II. PROPÓSITOS DE APRENDIZAJE",
                     valores_y_enfoques_transversales: "III. ENFOQUES TRANSVERSALES / VALORES",
                     secuencia_de_sesiones: "IV. SECUENCIA DE SESIONES",
@@ -123,30 +149,41 @@ export default function Editor({ user }) {
                     rubrica_sesion: "RÚBRICA DE SESIÓN",
                 }
 
-                return (
-                  <EditableSection 
-                    key={key}
-                    label={labels[key] || key.replace(/_/g, ' ').toUpperCase()}
-                    value={value}
-                    isRefining={refining === key}
-                    disabled={approved}
-                    onChange={(val) => handleFieldChange(key, val)}
-                    onRefine={(inst) => handleRefineField(key, inst)}
-                  />
-                )
-              })}
+                  return (
+                    <EditableSection 
+                      key={key}
+                      id={key}
+                      label={labels[key] || key.replace(/_/g, ' ').toUpperCase()}
+                      value={value}
+                      isRefining={refining === key}
+                      disabled={approved}
+                      onChange={(val) => handleFieldChange(key, val)}
+                      onRefine={(inst) => handleRefineField(key, inst)}
+                    />
+                  )
+                })
+              })()}
             </div>
           </article>
         </div>
+        
+        <GenerationWizard 
+          isOpen={wizard.open} 
+          type={wizard.type} 
+          onClose={() => setWizard({ ...wizard, open: false })}
+          onComplete={handleComplete}
+        />
       </main>
     </div>
   )
 }
 
-function EditableSection({ label, value, onChange, onRefine, isRefining, disabled }) {
+function EditableSection({ id, label, value, onChange, onRefine, isRefining, disabled }) {
   const [isEditing, setIsEditing] = useState(false)
   const [instruction, setInstruction] = useState('')
   const [showRefine, setShowRefine] = useState(false)
+  
+  const isTable = typeof value === 'string' && isMarkdownTable(value);
 
   return (
     <div className="group relative">
@@ -185,15 +222,23 @@ function EditableSection({ label, value, onChange, onRefine, isRefining, disable
       )}
 
       <div className="relative">
-        <textarea 
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          className={`w-full bg-transparent border-none focus:ring-1 focus:ring-indigo-500/30 rounded-xl p-4 text-slate-300 resize-none min-h-[100px] leading-relaxed transition-all ${!disabled ? 'hover:bg-white/5' : 'cursor-default opacity-80'}`}
-          rows={Math.max(3, value.split('\n').length)}
-        />
+        {isTable ? (
+          id === "secuencia_de_sesiones" ? (
+            <EditableSesionesGrid value={value} onChange={onChange} disabled={disabled} />
+          ) : (
+            <EditableMarkdownTable value={value} onChange={onChange} disabled={disabled} />
+          )
+        ) : (
+          <textarea 
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            disabled={disabled}
+            className={`w-full bg-transparent border-none focus:ring-1 focus:ring-indigo-500/30 rounded-xl p-4 text-slate-300 resize-none min-h-[100px] leading-relaxed transition-all ${!disabled ? 'hover:bg-white/5' : 'cursor-default opacity-80'}`}
+            rows={Math.max(3, typeof value === 'string' ? value.split('\n').length : 3)}
+          />
+        )}
         {isRefining && (
-          <div className="absolute inset-0 bg-dark/40 backdrop-blur-[1px] flex items-center justify-center rounded-xl">
+          <div className="absolute inset-0 bg-dark/40 backdrop-blur-[1px] flex items-center justify-center rounded-xl z-10">
              <Loader2 className="animate-spin text-indigo-500" />
           </div>
         )}

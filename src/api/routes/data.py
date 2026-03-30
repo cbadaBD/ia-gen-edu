@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..routes.auth import get_current_user
 from .. import models
-from typing import List
+from typing import List, Optional
 from ...core.competencias_curriculares import (
     AREAS_CURRICULARES_SECUNDARIA,
     GRADOS_SECUNDARIA,
@@ -51,12 +51,19 @@ async def get_temas_by_area_grado(
 
 @router.get("/documents")
 async def get_user_documents(
+    type: Optional[str] = Query(None, description="Filtrar por tipo (unidad, sesion)"),
+    limit: int = Query(10, description="Cantidad máxima de documentos"),
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    docs = db.query(models.Document).filter(
+    query = db.query(models.Document).filter(
         models.Document.user_id == current_user.id
-    ).order_by(models.Document.created_at.desc()).limit(10).all()
+    )
+    
+    if type:
+        query = query.filter(models.Document.type == type)
+        
+    docs = query.order_by(models.Document.created_at.desc()).limit(limit).all()
 
     return [
         {
