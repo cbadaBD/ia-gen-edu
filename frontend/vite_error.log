@@ -1,25 +1,135 @@
+nohup: ignoring input
+7:16:23 PM [vite] Internal server error: /home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/src/pages/Editor.jsx: Unexpected token, expected "," (161:12)
 
-> frontend@1.0.0 dev
-> vite
+  159 |                 )
+  160 |               })}
+> 161 |             </div>
+      |             ^
+  162 |           </article>
+  163 |         </div>
+  164 |         
+  Plugin: vite:react-babel
+  File: /home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/src/pages/Editor.jsx:161:12
+  159|                  )
+  160|                })}
+  161|              </div>
+     |              ^
+  162|            </article>
+  163|          </div>
+      at constructor (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:365:19)
+      at JSXParserMixin.raise (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:6599:19)
+      at JSXParserMixin.unexpected (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:6619:16)
+      at JSXParserMixin.expect (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:6899:12)
+      at JSXParserMixin.parseParenAndDistinguishExpression (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11661:14)
+      at JSXParserMixin.parseExprAtom (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11331:23)
+      at JSXParserMixin.parseExprAtom (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4764:20)
+      at JSXParserMixin.parseExprSubscripts (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11081:23)
+      at JSXParserMixin.parseUpdate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11066:21)
+      at JSXParserMixin.parseMaybeUnary (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11046:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10899:61)
+      at JSXParserMixin.parseExprOps (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10904:23)
+      at JSXParserMixin.parseMaybeConditional (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10881:23)
+      at JSXParserMixin.parseMaybeAssign (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10831:21)
+      at JSXParserMixin.parseExpressionBase (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10784:23)
+      at /home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10780:39
+      at JSXParserMixin.allowInAnd (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:12426:12)
+      at JSXParserMixin.parseExpression (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10780:17)
+      at JSXParserMixin.jsxParseExpressionContainer (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4632:31)
+      at JSXParserMixin.jsxParseElementAt (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4711:36)
+      at JSXParserMixin.jsxParseElementAt (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4698:32)
+      at JSXParserMixin.jsxParseElementAt (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4698:32)
+      at JSXParserMixin.jsxParseElementAt (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4698:32)
+      at JSXParserMixin.jsxParseElementAt (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4698:32)
+      at JSXParserMixin.jsxParseElement (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4749:17)
+      at JSXParserMixin.parseExprAtom (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4759:19)
+      at JSXParserMixin.parseExprSubscripts (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11081:23)
+      at JSXParserMixin.parseUpdate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11066:21)
+      at JSXParserMixin.parseMaybeUnary (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11046:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10899:61)
+      at JSXParserMixin.parseExprOps (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10904:23)
+      at JSXParserMixin.parseMaybeConditional (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10881:23)
+      at JSXParserMixin.parseMaybeAssign (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10831:21)
+      at /home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10800:39
+      at JSXParserMixin.allowInAnd (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:12426:12)
+      at JSXParserMixin.parseMaybeAssignAllowIn (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10800:17)
+      at JSXParserMixin.parseMaybeAssignAllowInOrVoidPattern (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:12493:17)
+      at JSXParserMixin.parseParenAndDistinguishExpression (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11675:28)
+      at JSXParserMixin.parseExprAtom (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11331:23)
+      at JSXParserMixin.parseExprAtom (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4764:20)
+      at JSXParserMixin.parseExprSubscripts (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11081:23)
+      at JSXParserMixin.parseUpdate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11066:21)
+      at JSXParserMixin.parseMaybeUnary (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11046:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10899:61)
+      at JSXParserMixin.parseExprOps (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10904:23)
+      at JSXParserMixin.parseMaybeConditional (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10881:23)
+      at JSXParserMixin.parseMaybeAssign (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10831:21)
+      at JSXParserMixin.parseExpressionBase (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10784:23)
+      at /home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10780:39
+      at JSXParserMixin.allowInAnd (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:12421:16)
+7:16:23 PM [vite] Internal server error: /home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/src/pages/Editor.jsx: Unexpected token, expected "," (161:12)
 
-
-  [32m[1mVITE[22m v4.5.3[39m  [2mready in [0m[1m395[22m[2m[0m ms[22m
-
-  [32mΓ₧£[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5173[22m/[39m
-[2m  [32mΓ₧£[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
-[2m[32m  Γ₧£[39m[22m[2m  press [22m[1mh[22m[2m to show help[22m
-node:internal/process/promises:279
-            triggerUncaughtException(err, true /* fromPromise */);
-            ^
-
-[Failed to load PostCSS config: Failed to load PostCSS config (searchPath: C:/Users/Jeff/Desktop/Tesis 2/ia-gen-edu/frontend): [Failed to load PostCSS config] Failed to load PostCSS config (searchPath: C:/Users/Jeff/Desktop/Tesis 2/ia-gen-edu/frontend): [ReferenceError] module is not defined in ES module scope
-This file is being treated as an ES module because it has a '.js' file extension and 'C:\Users\Jeff\Desktop\Tesis 2\ia-gen-edu\frontend\package.json' contains "type": "module". To treat it as a CommonJS script, rename it to use the '.cjs' file extension.
-ReferenceError: module is not defined in ES module scope
-This file is being treated as an ES module because it has a '.js' file extension and 'C:\Users\Jeff\Desktop\Tesis 2\ia-gen-edu\frontend\package.json' contains "type": "module". To treat it as a CommonJS script, rename it to use the '.cjs' file extension.
-    at file:///C:/Users/Jeff/Desktop/Tesis%202/ia-gen-edu/frontend/postcss.config.js:1:1
-    at ModuleJob.run (node:internal/modules/esm/module_job:193:25)
-    at async Promise.all (index 0)
-    at async ESMLoader.import (node:internal/modules/esm/loader:530:24)
-    at async importDefault (file:///C:/Users/Jeff/Desktop/Tesis%202/ia-gen-edu/frontend/node_modules/vite/dist/node/chunks/dep-41cf5ffd.js:36556:18)
-    at async Object.search (file:///C:/Users/Jeff/Desktop/Tesis%202/ia-gen-edu/frontend/node_modules/vite/dist/node/chunks/dep-41cf5ffd.js:28992:38)
-]
+  159 |                 )
+  160 |               })}
+> 161 |             </div>
+      |             ^
+  162 |           </article>
+  163 |         </div>
+  164 |         
+  Plugin: vite:react-babel
+  File: /home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/src/pages/Editor.jsx:161:12
+  159|                  )
+  160|                })}
+  161|              </div>
+     |              ^
+  162|            </article>
+  163|          </div>
+      at constructor (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:365:19)
+      at JSXParserMixin.raise (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:6599:19)
+      at JSXParserMixin.unexpected (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:6619:16)
+      at JSXParserMixin.expect (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:6899:12)
+      at JSXParserMixin.parseParenAndDistinguishExpression (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11661:14)
+      at JSXParserMixin.parseExprAtom (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11331:23)
+      at JSXParserMixin.parseExprAtom (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4764:20)
+      at JSXParserMixin.parseExprSubscripts (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11081:23)
+      at JSXParserMixin.parseUpdate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11066:21)
+      at JSXParserMixin.parseMaybeUnary (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11046:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10899:61)
+      at JSXParserMixin.parseExprOps (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10904:23)
+      at JSXParserMixin.parseMaybeConditional (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10881:23)
+      at JSXParserMixin.parseMaybeAssign (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10831:21)
+      at JSXParserMixin.parseExpressionBase (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10784:23)
+      at /home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10780:39
+      at JSXParserMixin.allowInAnd (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:12426:12)
+      at JSXParserMixin.parseExpression (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10780:17)
+      at JSXParserMixin.jsxParseExpressionContainer (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4632:31)
+      at JSXParserMixin.jsxParseElementAt (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4711:36)
+      at JSXParserMixin.jsxParseElementAt (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4698:32)
+      at JSXParserMixin.jsxParseElementAt (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4698:32)
+      at JSXParserMixin.jsxParseElementAt (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4698:32)
+      at JSXParserMixin.jsxParseElementAt (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4698:32)
+      at JSXParserMixin.jsxParseElement (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4749:17)
+      at JSXParserMixin.parseExprAtom (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4759:19)
+      at JSXParserMixin.parseExprSubscripts (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11081:23)
+      at JSXParserMixin.parseUpdate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11066:21)
+      at JSXParserMixin.parseMaybeUnary (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11046:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10899:61)
+      at JSXParserMixin.parseExprOps (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10904:23)
+      at JSXParserMixin.parseMaybeConditional (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10881:23)
+      at JSXParserMixin.parseMaybeAssign (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10831:21)
+      at /home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10800:39
+      at JSXParserMixin.allowInAnd (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:12426:12)
+      at JSXParserMixin.parseMaybeAssignAllowIn (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10800:17)
+      at JSXParserMixin.parseMaybeAssignAllowInOrVoidPattern (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:12493:17)
+      at JSXParserMixin.parseParenAndDistinguishExpression (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11675:28)
+      at JSXParserMixin.parseExprAtom (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11331:23)
+      at JSXParserMixin.parseExprAtom (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:4764:20)
+      at JSXParserMixin.parseExprSubscripts (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11081:23)
+      at JSXParserMixin.parseUpdate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11066:21)
+      at JSXParserMixin.parseMaybeUnary (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:11046:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10899:61)
+      at JSXParserMixin.parseExprOps (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10904:23)
+      at JSXParserMixin.parseMaybeConditional (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10881:23)
+      at JSXParserMixin.parseMaybeAssign (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10831:21)
+      at JSXParserMixin.parseExpressionBase (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10784:23)
+      at /home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:10780:39
+      at JSXParserMixin.allowInAnd (/home/cbada/Desktop/iagen/ia-edu-v2/IAgenEduV2/frontend/node_modules/@babel/parser/lib/index.js:12421:16)

@@ -1,0 +1,26 @@
+streamlit
+boto3
+pyngrok
+python-dotenv
+python-docx
+debugpy
+fastapi
+uvicorn
+sqlalchemy
+python-jose
+passlib[bcrypt]
+weasyprint
+pydantic
+bcrypt==4.0.1
+email-validator
+requests
+matplotlib
+pandas
+markdown
+fpdf2
+mammoth
+jinja2
+# LangSmith — observabilidad y trazabilidad de LLMs
+langsmith>=0.1.0
+# LangGraph — orquestación de agentes como grafos de estado
+langgraph>=0.2.0

@@ -2,31 +2,18 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "🚀 Iniciar DASHBOARD (Frontend + Backend)",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/run.py",
-            "console": "integratedTerminal",
-            "justMyCode": false,
-            "env": {
-                "PYTHONPATH": "${workspaceFolder}/src",
-                "AWS_REGION": "us-east-1"
-            },
-            "python": "${workspaceFolder}/venv/bin/python3",
-            "preLaunchTask": "npm-dev"
-        },
-        {
             "name": "🐍 Backend (FastAPI)",
             "type": "debugpy",
             "request": "launch",
-            "program": "${workspaceFolder}/run.py",
+            "program": "${workspaceFolder}/backend/run.py",
             "console": "integratedTerminal",
             "justMyCode": false,
+            "cwd": "${workspaceFolder}/backend",
             "env": {
-                "PYTHONPATH": "${workspaceFolder}/src",
+                "PYTHONPATH": "${workspaceFolder}/backend/src",
                 "AWS_REGION": "us-east-1"
             },
-            "python": "${workspaceFolder}/venv/bin/python3"
+            "python": "${workspaceFolder}/backend/venv/bin/python3"
         },
         {
             "name": "⚛️ Frontend (React)",
@@ -38,7 +25,7 @@
     ],
     "compounds": [
         {
-            "name": "🔥 TODO: Backend + Frontend",
+            "name": "🔥 Backend + Frontend",
             "configurations": [
                 "🐍 Backend (FastAPI)",
                 "⚛️ Frontend (React)"

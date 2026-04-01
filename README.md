@@ -1,6 +1,6 @@
 # 📘 IA-GEN-EDU — Generador de Planificación Curricular con IA
 
-Plataforma web que permite a docentes peruanos generar **Unidades Didácticas** y **Sesiones de Aprendizaje** alineadas al Currículo Nacional (CNEB/MINEDU) utilizando Inteligencia Artificial Generativa.
+Plataforma web de grado profesional diseñada para que docentes peruanos generen **Unidades Didácticas** y **Sesiones de Aprendizaje** alineadas al Currículo Nacional (CNEB/MINEDU) utilizando Inteligencia Artificial Generativa.
 
 ---
 
@@ -17,43 +17,77 @@ Todos los documentos se exportan como **`.docx`** o **`.pdf`** listos para uso a
 
 ## ✨ Características clave
 
-- 🧠 **Pipeline de Agentes IA**: Generador → Validador → Formateador, con autocorrección de errores estructurales.
-- 📐 **Reglas de negocio pedagógicas**: el Producto Final gobierna la rúbrica; la Metodología cambia la estructura de la sesión.
-- 📚 **RAG curricular**: las generaciones se enriquecen con documentos oficiales del MINEDU indexados en Amazon Bedrock Knowledge Bases.
-- ✏️ **Editor interactivo por sección**: cada campo del documento es editable y refinable con IA mediante instrucción libre.
-- 💾 **Historial persistente**: los documentos generados se guardan en base de datos por usuario.
-- 🔐 **Autenticación JWT**: sistema de usuarios con roles y estadísticas de uso.
+- 🧠 **Orquestación con LangGraph**: Pipeline basado en grafos de estado (Generar → Validar ↔ Corregir → Formatear) con hasta 3 ciclos de corrección automática.
+- 🔍 **Observabilidad con LangSmith**: Trazabilidad completa de prompts, tokens y latencia para depuración avanzada y evaluación de calidad.
+- 📐 **Reglas Pedagógicas**: El Producto Final gobierna la rúbrica; la Metodología cambia la estructura de la sesión.
+- 📚 **RAG Curricular**: Enriquecimiento con documentos oficiales del MINEDU vía Amazon Bedrock Knowledge Bases.
+- ✏️ **Editor Interactivo**: Refinamiento por sección mediante instrucciones libres de IA para un ajuste fino del docente.
+- 🔐 **Seguridad**: Autenticación JWT con hash `bcrypt` y protección de rutas.
 
 ---
 
-## 🏗️ Arquitectura
+## 🏗️ Arquitectura Técnica de Agentes (LangGraph)
+
+El corazón del sistema es un **grafo de estado cíclico** que implementa técnicas de **Self-Criticism** y **Autocorrección**.
+
+### Diagrama de Flujo
+```mermaid
+graph TD
+    Start((Docente Solicita Generación)) --> Init[Inicializar EduGenState]
+    
+    subgraph Generación_con_RAG [Fase 1: Generación]
+        Init --> RAG[RAG: Búsqueda en Bedrock Knowledge Bases]
+        RAG --> Bedrock[LLM: Invocación Claude 3 Sonnet]
+        Bedrock --> Content[Contenido Generado]
+    end
+
+    subgraph Evaluación_Multicapa [Fase 2: Validación]
+        Content --> SV[StructureValidator: Regex/Heurísticas]
+        SV --> CV[ContentValidator: LLM-as-a-judge Haiku]
+        CV --> Report[ValidationReport: Score + Lista Errores]
+    end
+
+    Report --> Router{¿Tiene errores críticos?}
+    
+    subgraph Ciclo_de_Refinamiento [Fase 3: Autocorrección]
+        Router -- "SÍ (y < 3 intentos)" --> Corregir[Nodo: Corregir Errores Específicos]
+        Corregir --> Bedrock
+    end
+
+    Router -- "NO / Max Intentos" --> Formatear[Nodo: Limpieza y Formato final]
+    Formatear --> End((Documento Listo / Exportar))
+
+    %% Instrumentación
+    subgraph Observabilidad [LangSmith Tracing]
+        Init -.-> Trace((Registro de Trazas))
+        Bedrock -.-> Trace
+        CV -.-> Trace
+        Trace -.-> Dashboard[Dashboard: edugen-ai]
+    end
+
+    style Observabilidad stroke:#f66,stroke-width:2px,stroke-dasharray: 5 5
+    style Generación_con_RAG fill:#f9f,stroke:#333,stroke-width:2px
+    style Evaluación_Multicapa fill:#bbf,stroke:#333,stroke-width:2px
 
 ```
-┌─────────────────────────────────────────────┐
-│              Frontend (React + Vite)         │
-│  GenerationWizard → Editor → Export Buttons  │
-└────────────────┬────────────────────────────┘
-                 │ REST API (FastAPI)
-┌────────────────▼────────────────────────────┐
-│           Backend (Python / FastAPI)         │
-│                                             │
-│  AgentCoordinator                           │
-│  ├── GeneratorAgent  ←── PromptManager      │
-│  │     └── RAGService (Bedrock KB)          │
-│  ├── ValidatorAgent                         │
-│  │     ├── StructureValidator               │
-│  │     └── ContentValidator (LLM)           │
-│  └── FormatterAgent                         │
-│                                             │
-│  LLM Provider: Amazon Bedrock (Claude 3)    │
-│  Fallback: Azure OpenAI → AWS Bedrock       │
-└────────────────┬────────────────────────────┘
-                 │
-┌────────────────▼────────────────────────────┐
-│           SQLite (edu_gen.db)                │
-│  Users · Documents · Stats                  │
-└─────────────────────────────────────────────┘
-```
+
+### El Estado: `EduGenState`
+Utilizamos un `TypedDict` que actúa como la memoria compartida del pipeline. Cada nodo recibe este estado y devuelve las claves que ha modificado.
+
+### Los Nodos del Grafo
+- **`nodo_generar`**: Invoca a **Claude 3 Sonnet** inyectando plantillas de prompt en Markdown y contexto RAG.
+- **`nodo_validar`**: Validación en dos pasos: **Estructural** (Regex) y **Semántica** (LLM-as-a-judge con **Claude 3 Haiku**).
+- **`nodo_corregir`**: Re-escritura enfocada únicamente en resolver los fallos estructurales detectados.
+- **`nodo_formatear`**: Limpieza de tablas Markdown y normalización de texto para exportación.
+
+---
+
+## 🔍 Observabilidad con LangSmith
+
+El sistema está instrumentado para ofrecer transparencia total:
+- **Tracing**: Decorador `@traceable` en wrappers de Bedrock y Coordinator.
+- **Labels**: Metadatos enriquecidos con `run_type="llm"`, `model="claude-3-sonnet"`, y tags especializados.
+- **Evaluación**: Capacidad de analizar datasets históricos para mejorar la precisión de los prompts.
 
 ---
 
@@ -62,90 +96,40 @@ Todos los documentos se exportan como **`.docx`** o **`.pdf`** listos para uso a
 ```
 ia-gen-edu/
 ├── frontend/               # React + Vite + TailwindCSS
-│   └── src/
-│       ├── components/     # GenerationWizard, Sidebar
-│       └── pages/          # Dashboard, Editor, Login
-├── src/
-│   ├── agents/             # coordinator, generator, validator, formatter
-│   ├── api/                # FastAPI routes (auth, generation, export, data)
-│   ├── core/               # bedrock_client, prompt_manager, rag_service, pdf_generator
-│   ├── prompts/            # Plantillas de prompt en Markdown
-│   ├── utils/              # Helpers
-│   └── validators/         # structure_validator, content_validator
-├── data/                   # Documentos curriculares MINEDU
-├── .env                    # Variables de entorno (no se versiona)
-├── requirements.txt
-└── run.py                  # Punto de entrada del servidor
+├── backend/                # FastAPI Core
+│   ├── run.py              # Punto de entrada
+│   ├── src/
+│   │   ├── agents/         # Grafos de LangGraph, nodos y estado
+│   │   ├── api/            # Rutas y lógica REST (auth, generation, export)
+│   │   ├── core/           # Clientes Bedrock, LangChain y RAGService
+│   │   ├── prompts/        # Plantillas Markdown (.md) por documento
+│   │   └── validators/     # Validadores programáticos y LLM
+│   └── venv/               # Entorno virtual corregido
+├── .env                    # Configuración (AWS + LangChain)
+└── .vscode/                # Configuración de depuración automática
 ```
 
 ---
 
-## ⚙️ Instalación
+## ⚙️ Instalación y Configuración
 
-### Prerrequisitos
-
-- Python 3.10+
-- Node.js 18+
-- Credenciales de AWS (para Amazon Bedrock)
-
-### 1. Clonar el repositorio
-
-```bash
-git clone https://github.com/jeffersonquispe/ia-gen-edu.git
-cd ia-gen-edu
-```
-
-### 2. Configurar variables de entorno
-
-Crea un archivo `.env` en la raíz del proyecto:
-
+### 1. Configurar Entorno (`.env`)
 ```env
 # AWS Bedrock
-AWS_ACCESS_KEY_ID=your_access_key
-AWS_SECRET_ACCESS_KEY=your_secret_key
+AWS_ACCESS_KEY_ID=tu_key
+AWS_SECRET_ACCESS_KEY=tu_secret
 AWS_REGION=us-east-1
 
-# Base de datos
-DATABASE_URL=sqlite:///./edu_gen.db
-
-# JWT
-SECRET_KEY=your_secret_key_here
-
-# Opcional: Azure OpenAI (fallback)
-AZURE_OPENAI_ENDPOINT=https://...
-AZURE_OPENAI_KEY=...
-AZURE_OPENAI_DEPLOYMENT=...
+# LangSmith (Observabilidad)
+LANGCHAIN_TRACING_V2=true
+LANGCHAIN_API_KEY=ls__...
+LANGCHAIN_PROJECT=edugen-ai
 ```
 
-### 3. Instalar dependencias del backend
-
-```bash
-python -m venv venv
-venv\Scripts\activate          # Windows
-pip install -r requirements.txt
-```
-
-### 4. Instalar dependencias del frontend
-
-```bash
-cd frontend
-npm install
-```
-
-### 5. Ejecutar
-
-**Backend** (desde la raíz):
-```bash
-python run.py
-```
-
-**Frontend** (en otra terminal):
-```bash
-cd frontend
-npm run dev
-```
-
-La aplicación estará disponible en `http://localhost:5173`.
+### 2. Ejecutar con VS Code (Recomendado)
+Usa el panel **Run and Debug** (`Ctrl+Shift+D`):
+- Selecciona **`🔥 Backend + Frontend`**.
+- Pulsa **F5**. Esto levantará el backend (:8000) y el frontend (:5173) automáticamente.
 
 ---
 
@@ -155,11 +139,10 @@ La aplicación estará disponible en `http://localhost:5173`.
 2. **Dashboard** → Botón *Nueva Unidad* o *Nueva Sesión*.
 3. **Wizard (3 pasos)**:
    - Paso 1: Área Curricular + Grado.
-   - Paso 2 (Unidad): Competencias, Temáticas, **Producto Final**.
-   - Paso 2 (Sesión): Título de Unidad, Tema, **Metodología** (ERCA / ABP / Aula Invertida).
-   - Paso 3: Resumen y confirmación → *Generar Documento*.
-4. **Editor** → Revisar, editar y refinar cada sección con IA.
-5. **Aprobar** → Descargar como `.docx` o `.pdf`.
+   - Paso 2: Datos técnicos (Competencias, Temáticas, Producto Final o Metodología).
+   - Paso 3: Confirmación y Generación.
+4. **Editor** → Revisar y editar cada sección con soporte de IA.
+5. **Exportar** → Descargar como `.docx` o `.pdf`.
 
 ---
 
@@ -169,33 +152,22 @@ La aplicación estará disponible en `http://localhost:5173`.
 |---|---|
 | **ERCA** | Inicio: actividad vivencial. Desarrollo: reflexión → conceptualización → aplicación |
 | **ABP** | Inicio: planteamiento de problema real. Desarrollo: análisis → diseño → validación |
-| **Aula Invertida** | Inicio: verificar lectura/vídeo previo (sin explicar contenido nuevo). Desarrollo: debate y análisis profundo |
+| **Aula Invertida** | Inicio: verificar lectura/vídeo previo. Desarrollo: debate y análisis profundo |
 
 ---
 
-## 🐳 Docker (opcional)
-
-```bash
-docker-compose up --build
-```
-
----
-
-## 📋 Tecnologías
+## 📋 Tecnologías de Vanguardia
 
 | Capa | Tecnología |
 |---|---|
-| Frontend | React 18, Vite, TailwindCSS |
-| Backend API | FastAPI, SQLAlchemy, SQLite |
-| IA | Amazon Bedrock (Claude 3 Sonnet), Bedrock Knowledge Bases |
-| Exportación | python-docx, WeasyPrint |
-| Auth | JWT (python-jose) |
-| Contenedores | Docker, Docker Compose |
+| **Orquestación** | **LangGraph** (Grafos de estado) |
+| **Observabilidad** | **LangSmith** |
+| **Modelos IA** | Amazon Bedrock (**Claude 3 Sonnet / Haiku**) |
+| **Backend** | FastAPI, SQLAlchemy (SQLite), JWT Auth |
+| **Frontend** | React 18, Vite, TailwindCSS, Lucide Icons |
+| **Exportación** | python-docx, WeasyPrint |
 
 ---
 
 ## 📘 Contexto académico
-
-Este proyecto forma parte de una tesis de investigación sobre el uso de **IA Generativa en educación**, con enfoque en la reducción de la carga administrativa docente y la mejora de la calidad pedagógica mediante alineación automática con el Currículo Nacional de Educación Básica (CNEB) del MINEDU Perú.
-
-La arquitectura implementa técnicas de **auto-crítica y corrección iterativa** (RSIP), **Retrieval-Augmented Generation (RAG)** con documentos oficiales, y un **pipeline de agentes** especialistas (Generador, Validador, Formateador) para garantizar la coherencia y calidad de los documentos producidos.
+Este proyecto forma parte de una investigación sobre el impacto de la **IA Generativa en la carga administrativa docente**. Implementa técnicas de **Retrieval-Augmented Generation (RAG)** y **Sistemas de Agentes** para asegurar que la planificación generada cumpla estrictamente con el Currículo Nacional de Educación Básica (CNEB).
